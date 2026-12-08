@@ -1,26 +1,39 @@
 FROM php:8.2-apache
 
-# Installer les extensions nécessaires pour MySQL/PostgreSQL et Composer
+# Installer les dépendances système et extensions PHP (MySQL + PostgreSQL)
 RUN apt-get update && apt-get install -y \
     git \
     unzip \
     libpq-dev \
-    && docker-php-ext-install pdo pdo_mysql pdo_pgsql
+    && docker-php-ext-install pdo pdo_mysql pdo_pgsql \
+    && rm -rf /var/lib/apt/lists/*
 
 # Activer mod_rewrite pour Apache
 RUN a2enmod rewrite
 
-# Copier Composer depuis l'image officielle
-COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
+# Installer Composer
+COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
-# Définir le dossier de travail
+# Dossier racine dans le conteneur
 WORKDIR /var/www/html
 
-# Copier les fichiers du projet
-COPY . .
+# Copier composer.json / composer.lock de game/backend et installer vendor
+COPY game/backend/composer.json game/backend/composer.lock* /var/www/html/game/backend/
+RUN composer install \
+    --working-dir=/var/www/html/game/backend \
+    --no-dev \
+    --no-interaction \
+    --prefer-dist \
+    --optimize-autoloader
 
-# Installer les dépendances PHP
-RUN composer install --no-dev --optimize-autoloader
+# Copier tout le projet
+COPY . /var/www/html/
 
-# Configurer Apache pour pointer sur le bon dossier (si tes fichiers API sont à la racine)
-RUN sed -i 's!/var/www/html!/var/www/html/api!g' /etc/apache2/sites-available/000-default.conf
+# Pointer le DocumentRoot Apache sur le dossier public de l'API
+# (Si create_game.php est directement dans game/backend, remplace .../game/backend/api par .../game/backend)
+ENV APACHE_DOCUMENT_ROOT=/var/www/html/game/backend/api
+RUN sed -ri -e 's!/var/www/html!${APACHE_DOCUMENT_ROOT}!g' /etc/apache2/sites-available/*.conf \
+    && sed -ri -e 's!/var/www/!${APACHE_DOCUMENT_ROOT}/!g' /etc/apache2/apache2.conf /etc/apache2/conf-available/*.conf
+
+# Donner les droits à Apache
+RUN chown -R www-data:www-data /var/www/html
