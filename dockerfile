@@ -17,10 +17,10 @@ COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 # Dossier racine dans le conteneur
 WORKDIR /var/www/html
 
-# Copier composer.json / composer.lock de game/backend et installer vendor
-COPY game/backend/composer.json game/backend/composer.lock* /var/www/html/game/backend/
+# Copier composer.json / composer.lock de game/back et installer vendor
+COPY game/back/composer.json game/back/composer.lock* /var/www/html/game/back/
 RUN composer install \
-    --working-dir=/var/www/html/game/backend \
+    --working-dir=/var/www/html/game/back \
     --no-dev \
     --no-interaction \
     --prefer-dist \
@@ -30,8 +30,8 @@ RUN composer install \
 COPY . /var/www/html/
 
 # Pointer le DocumentRoot Apache sur le dossier public de l'API
-# (Si create_game.php est directement dans game/backend, remplace .../game/backend/api par .../game/backend)
-ENV APACHE_DOCUMENT_ROOT=/var/www/html/game/backend/api
+# (Si create_game.php est directement dans game/back, remplace .../game/back/api par .../game/back)
+ENV APACHE_DOCUMENT_ROOT=/var/www/html/game/back/api
 RUN sed -ri -e 's!/var/www/html!${APACHE_DOCUMENT_ROOT}!g' /etc/apache2/sites-available/*.conf \
     && sed -ri -e 's!/var/www/!${APACHE_DOCUMENT_ROOT}/!g' /etc/apache2/apache2.conf /etc/apache2/conf-available/*.conf
 
