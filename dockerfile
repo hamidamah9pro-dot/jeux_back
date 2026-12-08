@@ -13,10 +13,9 @@ COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
 WORKDIR /var/www/html
 
-# Si le contexte Docker est la racine du repo et le dossier est game/back :
-COPY game/back/composer.json game/back/composer.lock* /var/www/html/game/back/
+COPY composer.json composer.lock* /var/www/html/
 RUN composer install \
-    --working-dir=/var/www/html/game/back \
+    --working-dir=/var/www/html \
     --no-dev \
     --no-interaction \
     --prefer-dist \
@@ -24,8 +23,7 @@ RUN composer install \
 
 COPY . /var/www/html/
 
-# Ajuste ce chemin si create_game.php est directement dans /var/www/html/game/back
-ENV APACHE_DOCUMENT_ROOT=/var/www/html/game/back/api
+ENV APACHE_DOCUMENT_ROOT=/var/www/html/api
 RUN sed -ri -e 's!/var/www/html!${APACHE_DOCUMENT_ROOT}!g' /etc/apache2/sites-available/*.conf \
     && sed -ri -e 's!/var/www/!${APACHE_DOCUMENT_ROOT}/!g' /etc/apache2/apache2.conf /etc/apache2/conf-available/*.conf
 
